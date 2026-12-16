@@ -4,7 +4,7 @@ import type { ProgressStore } from '../epub/progress';
 import type { ScrollStore } from '../epub/scrollStore';
 import { loadReaderPrefs, type ReaderPrefs } from '../epub/readerPrefs';
 import { prefsToCssVars } from './readerTheme';
-import { renderChapterHtml, renderLoadingHtml } from './readerTemplate';
+import { renderChapterHtml, renderErrorHtml, renderLoadingHtml } from './readerTemplate';
 
 type WebviewMessage = { type: 'prev' | 'next' } | { type: 'scroll'; ratio: number };
 
@@ -20,6 +20,9 @@ export class ReaderPanel {
   private panel?: vscode.WebviewPanel;
   private current?: { filePath: string; index: number };
   private prefs: ReaderPrefs = loadReaderPrefs('main');
+  private showingChapter = false;
+  /** Bumped per render, so a slow chapter never replaces one asked for later. */
+  private renderSeq = 0;
 
   constructor(
     private library: Library,
@@ -36,12 +39,14 @@ export class ReaderPanel {
   }
 
   async show(filePath: string, index: number): Promise<void> {
+    // The panel comes first: reading a book's details can itself take seconds.
+    const panel = this.ensurePanel();
+    panel.reveal(panel.viewColumn, false);
+    this.showBusy();
+
     const meta = await this.library.getMeta(filePath);
     const clampedIndex = Math.max(0, Math.min(index, meta.totalChapters - 1));
     this.current = { filePath, index: clampedIndex };
-
-    const panel = this.ensurePanel();
-    panel.reveal(panel.viewColumn, false);
     await this.render();
   }
 
@@ -76,6 +81,7 @@ export class ReaderPanel {
     });
     panel.iconPath = this.iconPath;
     panel.webview.html = renderLoadingHtml();
+    this.showingChapter = false;
     panel.webview.onDidReceiveMessage((msg: WebviewMessage) => this.handleMessage(msg));
     panel.onDidDispose(() => {
       this.panel = undefined;
@@ -98,13 +104,40 @@ export class ReaderPanel {
     }
   }
 
+  /** Spinner over the chapter on screen, or a spinner page when there is none. */
+  private showBusy(): void {
+    if (!this.panel) {
+      return;
+    }
+    if (this.showingChapter) {
+      void this.panel.webview.postMessage({ type: 'busy' });
+    } else {
+      this.panel.webview.html = renderLoadingHtml();
+    }
+  }
+
   private async render(): Promise<void> {
     if (!this.panel || !this.current) {
       return;
     }
     const { filePath, index } = this.current;
-    const [meta, chapter] = await Promise.all([this.library.getMeta(filePath), this.library.getChapter(filePath, index)]);
+    const seq = ++this.renderSeq;
+    let meta;
+    let chapter;
+    try {
+      [meta, chapter] = await Promise.all([this.library.getMeta(filePath), this.library.getChapter(filePath, index)]);
+    } catch (err) {
+      if (seq === this.renderSeq && this.panel) {
+        this.showingChapter = false;
+        this.panel.webview.html = renderErrorHtml(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (seq !== this.renderSeq || !this.panel) {
+      return;
+    }
 
+    this.showingChapter = true;
     this.panel.title = chapter.title || meta.title;
     this.panel.webview.html = renderChapterHtml(
       this.panel.webview,

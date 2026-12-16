@@ -50,7 +50,8 @@ function resumeIndex(filePath: string, { progress, readStore }: ReadingDeps): nu
 }
 
 async function openToc(filePath: string, { library }: ReadingDeps): Promise<void> {
-  const meta = await library.getMeta(filePath);
+  // The progress bar on the Library view covers the wait while the book is read.
+  const meta = await vscode.window.withProgress({ location: { viewId: 'openReaderLibrary' } }, () => library.getMeta(filePath));
   const doc = await vscode.workspace.openTextDocument(tocUri(filePath, meta.title));
   await vscode.languages.setTextDocumentLanguage(doc, PROSE_LANGUAGE);
   await vscode.window.showTextDocument(doc, { preview: false });

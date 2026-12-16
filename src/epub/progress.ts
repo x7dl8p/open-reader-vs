@@ -37,6 +37,11 @@ export class ProgressStore {
     await this.context.globalState.update(KEY, all);
   }
 
+  /** Put back a saved position without making this the book the window reopens. */
+  async restore(filePath: string, chapterIndex: number): Promise<void> {
+    await this.context.globalState.update(KEY, { ...this.read(), [filePath]: chapterIndex });
+  }
+
   /** Drop everything remembered about a book, e.g. after it is deleted. */
   async forget(filePath: string): Promise<void> {
     const all = { ...this.read() };

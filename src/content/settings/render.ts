@@ -16,7 +16,17 @@ const TABS: Array<{ surface: ReaderSurface; label: string; hint: string }> = [
   { surface: 'side', label: 'Side Panel', hint: 'The Reader view in the Open-Reader sidebar' },
 ];
 
-export function renderSettingsHtml(prefs: Record<ReaderSurface, ReaderPrefs>, activeTab: ReaderSurface): string {
+export interface NotificationPrefs {
+  sourceUpdates: boolean;
+  whatsNew: boolean;
+  feedback: boolean;
+}
+
+export function renderSettingsHtml(
+  prefs: Record<ReaderSurface, ReaderPrefs>,
+  activeTab: ReaderSurface,
+  notifications: NotificationPrefs
+): string {
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -39,6 +49,7 @@ export function renderSettingsHtml(prefs: Record<ReaderSurface, ReaderPrefs>, ac
 
   ${renderMainTab(prefs.main, activeTab === 'main')}
   ${renderSideTab(prefs.side, activeTab === 'side')}
+  ${renderNotifications(notifications)}
 
   <script>${settingsScript(prefs, activeTab)}</script>
 </body>
@@ -70,6 +81,26 @@ function renderSideTab(prefs: ReaderPrefs, active: boolean): string {
 
 function previewBody(): string {
   return `<div class="cols"><h3>Chapter One</h3>${SAMPLE.map((line) => `<p>${line}</p>`).join('')}</div>`;
+}
+
+/** Applies to the whole extension, so it sits below both tabs. */
+function renderNotifications(prefs: NotificationPrefs): string {
+  const rows: Array<[keyof NotificationPrefs, string, string]> = [
+    ['sourceUpdates', 'Extension Updates', 'Ask when an installed source has a new version'],
+    ['whatsNew', "What's New", 'Announce new features once'],
+    ['feedback', 'Weekly Check-in', 'Ask once a week whether you are enjoying Open Reader'],
+  ];
+  return `<section class="card notifications">
+    <h2>Notifications</h2>
+    ${rows
+      .map(
+        ([key, name, hint]) => `<div class="switch">
+      <div class="text"><div class="name">${name}</div><div class="hint">${hint}</div></div>
+      <button data-notify="${key}" class="${prefs[key] ? 'on' : ''}"></button>
+    </div>`
+      )
+      .join('')}
+  </section>`;
 }
 
 function renderCards(prefs: ReaderPrefs): string {

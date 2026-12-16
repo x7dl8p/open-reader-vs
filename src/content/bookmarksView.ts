@@ -153,7 +153,7 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; display: flex; align-it
 <main>
   <h1><i class="codicon codicon-bookmark"></i> Bookmarks</h1>
   <p class="sub" id="sub"></p>
-  <div id="list"></div>
+  <div id="list"><i class="codicon codicon-loading codicon-modifier-spin"></i> Loading…</div>
 </main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();

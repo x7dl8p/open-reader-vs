@@ -1,11 +1,12 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { OFFICIAL_REPOSITORY, type FilterValues, type SourceItem, type SourcePlugin } from './types';
+import { REPOSITORY_PATTERN, type FilterValues, type SourceItem, type SourcePlugin } from './types';
 import { evaluatePlugin } from './runtime/sandbox';
 import { clearPluginStorage, KeyValueFile } from './runtime/storage';
 
 const INSTALLED_KEY = 'openReader.installedSources';
+const MIGRATED_KEY = 'openReader.repositoryKept';
 const CATALOG_TTL_MS = 30 * 60 * 1000;
 
 /**
@@ -27,9 +28,48 @@ export class SourceManager {
     this.store = new KeyValueFile(path.join(storageDir, 'plugin-db.json'));
   }
 
+  /** None are built in: the user adds every repository. */
   repositories(): string[] {
-    const configured = vscode.workspace.getConfiguration('openReader').get<string[]>('sourceRepositories');
-    return configured && configured.length > 0 ? configured : [OFFICIAL_REPOSITORY];
+    return vscode.workspace.getConfiguration('openReader').get<string[]>('sourceRepositories') ?? [];
+  }
+
+  async addRepositories(urls: string[]): Promise<void> {
+    const invalid = urls.find((url) => !REPOSITORY_PATTERN.test(url));
+    if (invalid !== undefined) {
+      throw new Error('A repository address starts with http and ends with plugins.min.json.');
+    }
+    const next = [...new Set([...this.repositories(), ...urls])];
+    await vscode.workspace
+      .getConfiguration('openReader')
+      .update('sourceRepositories', next, vscode.ConfigurationTarget.Global);
+  }
+
+  /** Forget the cached catalog, e.g. after the repository list changes. */
+  resetCatalog(): void {
+    this.catalog = undefined;
+    this._onDidChange.fire();
+  }
+
+  /**
+   * Earlier versions came with a repository built in. Someone who installed sources
+   * from it keeps it, written once into their own settings, where they can remove it.
+   * The address is worked out from where their sources were downloaded.
+   */
+  async keepRepositoryOfInstalled(): Promise<void> {
+    if (this.context.globalState.get<boolean>(MIGRATED_KEY)) {
+      return;
+    }
+    const configured = vscode.workspace.getConfiguration('openReader').inspect('sourceRepositories');
+    if (!configured?.globalValue && !configured?.workspaceValue) {
+      const repos = this.installed().flatMap((item) => {
+        const root = item.url.indexOf('/.js/');
+        return root < 0 ? [] : [`${item.url.slice(0, root)}/.dist/plugins.min.json`];
+      });
+      if (repos.length > 0) {
+        await this.addRepositories(repos);
+      }
+    }
+    await this.context.globalState.update(MIGRATED_KEY, true);
   }
 
   installed(): SourceItem[] {

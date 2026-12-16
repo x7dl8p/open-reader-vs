@@ -6,13 +6,14 @@ import {
   type ReaderPrefs,
   type ReaderSurface,
 } from '../epub/readerPrefs';
-import { renderSettingsHtml } from './settings/render';
+import { renderSettingsHtml, type NotificationPrefs } from './settings/render';
 import { debounce } from '../util/debounce';
 
 type Message =
   | { type: 'set'; surface: ReaderSurface; patch: Partial<ReaderPrefs> }
   | { type: 'reset'; surface: ReaderSurface }
-  | { type: 'tab'; surface: ReaderSurface };
+  | { type: 'tab'; surface: ReaderSurface }
+  | { type: 'notify'; key: keyof NotificationPrefs; value: boolean };
 
 const PERSIST_DELAY_MS = 200;
 const SURFACES: ReaderSurface[] = ['main', 'side'];
@@ -72,11 +73,22 @@ export class SettingsPanel {
 
   private render(): void {
     if (this.panel) {
-      this.panel.webview.html = renderSettingsHtml(this.prefs, this.activeTab);
+      const config = vscode.workspace.getConfiguration('openReader');
+      this.panel.webview.html = renderSettingsHtml(this.prefs, this.activeTab, {
+        sourceUpdates: config.get<boolean>('notifications.sourceUpdates', true),
+        whatsNew: config.get<boolean>('notifications.whatsNew', true),
+        feedback: config.get<boolean>('notifications.feedback', true),
+      });
     }
   }
 
   private handleMessage(msg: Message): void {
+    if (msg.type === 'notify') {
+      void vscode.workspace
+        .getConfiguration('openReader')
+        .update(`notifications.${msg.key}`, msg.value, vscode.ConfigurationTarget.Global);
+      return;
+    }
     if (msg.type === 'tab') {
       this.activeTab = msg.surface;
       return;

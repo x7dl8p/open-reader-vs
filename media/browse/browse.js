@@ -59,6 +59,7 @@
     updates: [],
     catalogError: '',
     loadingCatalog: true,
+    repositories: 0,
   };
   function persist() {
     vscode.setState({
@@ -80,6 +81,7 @@
       if (value === undefined || value === null || value === false) { continue; }
       if (key === 'class') { el.className = value; }
       else if (key === 'dataset') { Object.assign(el.dataset, value); }
+      else if (key === 'onclick' && typeof value === 'function') { el.addEventListener('click', (e) => busyWhile(el, value(e))); }
       else if (key.startsWith('on') && typeof value === 'function') { el.addEventListener(key.slice(2), value); }
       else { el.setAttribute(key, value === true ? '' : String(value)); }
     }
@@ -88,6 +90,13 @@
       el.append(child instanceof Node ? child : document.createTextNode(String(child)));
     }
     return el;
+  }
+  /** Spinner on `el` until the promise settles; anything else is ignored. */
+  function busyWhile(el, result) {
+    if (!result || typeof result.then !== 'function') { return; }
+    el.classList.add('busy');
+    const done = () => el.classList.remove('busy');
+    result.then(done, done);
   }
   const icon = (name, extra) => h('i', { class: `codicon codicon-${name}${extra ? ' ' + extra : ''}`, 'aria-hidden': 'true' });
   /** Sources give release times as ISO stamps or free text; show dates, pass text through. */
@@ -137,7 +146,7 @@
   const sidebar = h('aside', { class: 'sidebar' });
   const sash = h('div', { class: 'sash', title: 'Drag to resize' });
   const editor = h('main', { class: 'editor' });
-  app.append(sidebar, sash, editor);
+  app.replaceChildren(sidebar, sash, editor);
   app.style.setProperty('--sidebar-width', state.sidebarWidth + 'px');
 
   sash.addEventListener('pointerdown', (e) => {
@@ -222,7 +231,7 @@
       if (items.length === 0) {
         body.append(h('div', { class: 'empty' }, installed
           ? (state.query ? 'No installed source matches.' : 'No sources installed yet. Install one from the list below.')
-          : 'No sources match.'));
+          : (state.repositories ? 'No sources match.' : 'No repository added yet. Add one on the right.')));
       }
       let shown = 0;
       const more = () => {
@@ -270,6 +279,10 @@
       state.catalog = result.items;
       state.installed = result.installed;
       state.updates = result.updates;
+      const hadNone = state.repositories === 0;
+      state.repositories = result.repositories;
+      // The start page offers "add a repository" only while there is none.
+      if (state.view.kind === 'welcome' && hadNone !== (result.repositories === 0)) { showWelcome(); }
       state.catalogError = '';
       fillLanguages();
     } catch (err) {
@@ -328,7 +341,8 @@
     editor.replaceChildren(h('div', { class: 'welcome' },
       icon('book', 'hero'),
       h('h1', {}, 'Browse Sources'),
-      h('p', { class: 'muted' }, 'Read web novels from LNReader sources. Pick a source on the left and install it to browse its catalog. Novels you add to the library appear in the Open-Reader sidebar.'),
+      h('p', { class: 'muted' }, 'Read web novels through source plugins. Add a repository, install a source from it, then browse its catalog. Novels you add to the library appear in the Open-Reader sidebar.'),
+      state.repositories ? null : repositoryCard(),
       importCard()));
   }
 
@@ -336,6 +350,27 @@
     showWelcome();
     const input = editor.querySelector('input.import-url');
     if (input) { /** @type {HTMLInputElement} */ (input).focus(); }
+  }
+
+  function repositoryCard() {
+    const input = /** @type {HTMLInputElement} */ (h('input', { type: 'text', class: 'repo-url', placeholder: 'https://…/plugins.min.json', spellcheck: 'false' }));
+    const status = h('div', { class: 'import-status' });
+    const add = async () => {
+      try {
+        await call('addRepository', { url: input.value });
+        toast('Repository added');
+      } catch (err) {
+        status.replaceChildren(errorBox(err.message));
+      }
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { void add(); } });
+    return h('div', { class: 'import-card' },
+      h('div', { class: 'card-title' }, icon('repo'), ' Add a Repository'),
+      h('p', { class: 'muted small' }, 'Open Reader comes with no sources. Paste the address of a repository you trust: sources are third-party code that runs inside your editor.'),
+      h('div', { class: 'import-row' }, input, button('Add', { onclick: add })),
+      h('p', { class: 'muted small' }, 'Source plugins are written for LNReader. Its community publishes them here: ',
+        h('a', { href: 'https://github.com/LNReader/lnreader-plugins' }, 'github.com/LNReader/lnreader-plugins')),
+      status);
   }
 
   function importCard() {
@@ -680,7 +715,7 @@
           libBtn,
           continueBtn,
           button('', { kind: 'secondary', icon: 'link-external', title: 'Open on site', onclick: () => call('openExternal', { url: novel.url }) }),
-          button('', { kind: 'secondary', icon: 'refresh', title: 'Check for new chapters', onclick: () => { call('novel', { sourceId, path: novel.path, refresh: true }).then(() => openNovel(sourceId, novel.path, false, true)).catch((e) => toast(e.message, 'error')); } }))));
+          button('', { kind: 'secondary', icon: 'refresh', title: 'Check for new chapters', onclick: () => { return call('novel', { sourceId, path: novel.path, refresh: true }).then(() => openNovel(sourceId, novel.path, false, true)).catch((e) => toast(e.message, 'error')); } }))));
 
     const summary = novel.summary
       ? h('div', { class: 'summary' }, ...String(novel.summary).split(/\n+/).filter(Boolean).map((p) => h('p', {}, p)))
@@ -817,8 +852,8 @@
       const row = h('div', { class: 'chapter', tabindex: '0',
         onclick: (e) => {
           // While selecting, a click selects, the app's long-press selection mode.
-          if (selected.size > 0 || e.shiftKey || e.ctrlKey || e.metaKey) { toggleSelect(i, e.shiftKey); return; }
-          read(i);
+          if (selected.size > 0 || e.shiftKey || e.ctrlKey || e.metaKey) { toggleSelect(i, e.shiftKey); return undefined; }
+          return read(i);
         },
         onkeydown: (e) => { if (e.key === 'Enter') { read(i); } else if (e.key === ' ') { e.preventDefault(); toggleSelect(i, e.shiftKey); } } },
       box,

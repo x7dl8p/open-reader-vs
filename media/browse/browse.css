@@ -156,6 +156,18 @@ input[type=text]:not(.search):focus { border-color: var(--vscode-focusBorder); }
 .muted { opacity: .7; }
 .small { font-size: 12px; }
 .center { text-align: center; }
+/* A click that is still working: a spinner in place of the label, or at the end of a row. */
+.busy { position: relative; pointer-events: none; }
+.busy::after {
+  content: ''; position: absolute; top: calc(50% - 7px); right: 8px; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid rgba(128,128,128,.35); border-top-color: var(--vscode-progressBar-background, #0e70c0);
+  animation: busy-spin .8s linear infinite;
+}
+.btn.busy, .icon-btn.busy { color: transparent !important; }
+.btn.busy > *, .icon-btn.busy > * { visibility: hidden; }
+.btn.busy::after, .icon-btn.busy::after { right: calc(50% - 7px); }
+.chapter.busy::after { right: 40px; }
+@keyframes busy-spin { to { transform: rotate(360deg); } }
 .loading { display: flex; align-items: center; gap: 8px; padding: 16px 20px; opacity: .8; }
 .error-box {
   display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; padding: 10px 12px; border-radius: 3px;
@@ -180,6 +192,7 @@ input[type=text]:not(.search):focus { border-color: var(--vscode-focusBorder); }
 .import-card .card-title { font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .import-row { display: flex; gap: 8px; }
 .import-row input { flex: 1; min-width: 0; }
+.import-card .repo-url { font: inherit; padding: 4px 8px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, transparent); }
 .import-status { margin-top: 8px; }
 .import-status .ok { color: var(--vscode-testing-iconPassed, var(--vscode-foreground)); display: flex; align-items: center; gap: 6px; }
 

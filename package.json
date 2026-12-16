@@ -1,8 +1,8 @@
 {
   "name": "open-reader",
   "displayName": "Open Reader",
-  "description": "Native e-book reader for VS Code. Read EPUB books, CBZ comics and web novels from LNReader sources, in the sidebar or the editor.",
-  "version": "0.2.1",
+  "description": "Native e-book reader for VS Code. Read EPUB books, CBZ comics and web novels through source plugins you add, in the sidebar or the editor.",
+  "version": "0.2.2",
   "publisher": "x7dl8p",
   "license": "MIT",
   "repository": {
@@ -57,7 +57,7 @@
     "viewsWelcome": [
       {
         "view": "openReaderLibrary",
-        "contents": "No books found.\nThe workspace is scanned for .epub & .cbz files. Point at a folder of books to add them to your library.\n[Add Library Folder](command:openReader.chooseLibraryFolder)\nOr find web novels from LNReader sources, or import one from a link.\n[Browse Sources](command:openReader.browseSources)\n[Import from Link](command:openReader.importFromLink)\nThe eye button in the title bar switches to browsing the project's files."
+        "contents": "No books found.\nThe workspace is scanned for .epub & .cbz files. Point at a folder of books to add them to your library.\n[Add Library Folder](command:openReader.chooseLibraryFolder)\nOr add a source repository to find web novels, or import a book from a link.\n[Browse Sources](command:openReader.browseSources)\n[Import from Link](command:openReader.importFromLink)\nThe eye button in the title bar switches to browsing the project's files."
       }
     ],
     "commands": [
@@ -264,6 +264,16 @@
         "title": "Bookmarks",
         "icon": "$(bookmark)",
         "category": "Reader"
+      },
+      {
+        "command": "openReader.exportLibrary",
+        "title": "Export Library…",
+        "category": "Reader"
+      },
+      {
+        "command": "openReader.importLibrary",
+        "title": "Import Library…",
+        "category": "Reader"
       }
     ],
     "menus": {
@@ -307,6 +317,16 @@
           "command": "openReader.showBookmarks",
           "when": "view == openReaderLibrary",
           "group": "2_reader@1"
+        },
+        {
+          "command": "openReader.exportLibrary",
+          "when": "view == openReaderLibrary",
+          "group": "2_reader@3"
+        },
+        {
+          "command": "openReader.importLibrary",
+          "when": "view == openReaderLibrary",
+          "group": "2_reader@4"
         }
       ],
       "editor/title": [
@@ -660,15 +680,31 @@
             "pattern": "^https?://.*plugins\\.min\\.json$",
             "patternErrorMessage": "A repository is the URL of a plugins.min.json file."
           },
-          "default": [
-            "https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json"
-          ],
-          "markdownDescription": "LNReader plugin repositories to browse sources from (URLs of `plugins.min.json` files). Sources are third-party scrapers that run inside VS Code; only add repositories you trust."
+          "default": [],
+          "markdownDescription": "Source repositories to browse (URLs of `plugins.min.json` files). None are built in. Sources are third-party code that runs inside VS Code; only add repositories you trust."
         },
         "openReader.sidePanel": {
           "type": "object",
           "default": {},
           "markdownDescription": "Reader settings for the sidebar **Reader** view, edited from the *Side Panel* tab of Reader Settings. Uses the same keys as the main `openReader.*` reader settings, which style the editor-area reader."
+        },
+        "openReader.notifications.sourceUpdates": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask to update an installed source when its repository has a new version."
+        },
+        "openReader.notifications.whatsNew": {
+          "type": "boolean",
+          "default": true,
+          "description": "Announce new features once, in a notification."
+        },
+        "openReader.notifications.mutedSources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Ids of sources that never ask to be updated. Remove an id to be asked again."
         },
         "openReader.downloadConcurrency": {
           "type": "number",
@@ -676,6 +712,11 @@
           "minimum": 1,
           "maximum": 12,
           "description": "How many chapters download at the same time (1 to 12)."
+        },
+        "openReader.notifications.feedback": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask once a week whether you are enjoying Open Reader."
         }
       }
     },

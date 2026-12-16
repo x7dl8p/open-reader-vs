@@ -33,6 +33,9 @@ export async function importFromLink(rawUrl: string, deps: ImportDeps): Promise<
   }
 
   const host = hostKey(url.hostname);
+  if (deps.sources.repositories().length === 0 && deps.sources.installed().length === 0) {
+    throw new Error('Importing a novel page needs a source. Add a source repository in Browse Sources first.');
+  }
   const available = await deps.sources.listAvailable();
   const installedIds = new Set(deps.sources.installed().map((item) => item.id));
   const candidates = available

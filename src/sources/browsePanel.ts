@@ -114,7 +114,12 @@ export class BrowsePanel {
       case 'catalog': {
         const items = await this.sources.listAvailable(Boolean(p.force));
         const updates = await this.sources.updatesAvailable().catch(() => []);
-        return { items, installed: this.sources.installed(), updates: updates.map((u) => u.id) };
+        return {
+          items,
+          installed: this.sources.installed(),
+          updates: updates.map((u) => u.id),
+          repositories: this.sources.repositories().length,
+        };
       }
       case 'install': {
         const items = await this.sources.listAvailable();
@@ -196,6 +201,9 @@ export class BrowsePanel {
       case 'openExternal':
         await vscode.env.openExternal(vscode.Uri.parse(str('url')));
         return {};
+      case 'addRepository':
+        await this.sources.addRepositories([str('url').trim()]);
+        return {};
       case 'repositories':
         await vscode.commands.executeCommand('workbench.action.openSettings', 'openReader.sourceRepositories');
         return {};
@@ -258,7 +266,7 @@ export class BrowsePanel {
 <title>Browse Sources</title>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="loading"><i class="codicon codicon-loading codicon-modifier-spin"></i><span>Loading…</span></div></div>
 <script nonce="${nonce}" src="${asset(media, 'browse.js')}"></script>
 </body>
 </html>`;

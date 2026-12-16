@@ -2,8 +2,15 @@ import * as vscode from 'vscode';
 import type { BookMeta, ExtractedChapter } from '../epub/types';
 import type { ReaderPrefs } from '../epub/readerPrefs';
 import { cssVarsToDeclarations, prefsToCssVars } from './readerTheme';
+import { FIT_WORDS_JS } from './fitWords';
 
 const PLACEHOLDER = 'font-family: var(--vscode-font-family); opacity: 0.7; padding: 16px;';
+const SPINNER_CSS = `
+.spinner { width: 26px; height: 26px; border-radius: 50%; animation: spin .8s linear infinite;
+  border: 3px solid rgba(128,128,128,.3); border-top-color: var(--vscode-progressBar-background, #0e70c0); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; }
+.overlay[hidden] { display: none; }`;
 
 export function renderChapterHtml(
   webview: vscode.Webview,
@@ -58,9 +65,12 @@ img { max-width: 100%; height: auto; border-radius: 4px; }
 }
 .nav button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground); }
 .nav button:disabled { opacity: .4; cursor: default; }
+${SPINNER_CSS}
+.busy #content, .busy .nav { opacity: .35; }
 </style>
 </head>
 <body>
+  <div id="busy" class="overlay" role="status" aria-label="Loading" hidden><div class="spinner"></div></div>
   <div id="content">
     <h1>${escapeHtml(chapter.title)}</h1>
     ${body}
@@ -72,13 +82,32 @@ img { max-width: 100%; height: auto; border-radius: 4px; }
   </div>
   <script>
     const vscode = acquireVsCodeApi();
-    document.getElementById('prev').addEventListener('click', () => vscode.postMessage({ type: 'prev' }));
-    document.getElementById('next').addEventListener('click', () => vscode.postMessage({ type: 'next' }));
+    // Shown while the next chapter is fetched; the new page replaces this one.
+    const setBusy = () => {
+      document.getElementById('busy').hidden = false;
+      document.body.classList.add('busy');
+    };
+    for (const type of ['prev', 'next']) {
+      document.getElementById(type).addEventListener('click', () => { setBusy(); vscode.postMessage({ type }); });
+    }
     window.addEventListener('message', (event) => {
+      if (event.data.type === 'busy') { setBusy(); }
       if (event.data.type !== 'prefs') { return; }
       const vars = event.data.vars;
       for (const name in vars) { document.documentElement.style.setProperty(name, vars[name]); }
+      refit();
     });
+
+    ${FIT_WORDS_JS}
+    let fitFrame;
+    const refit = () => {
+      cancelAnimationFrame(fitFrame);
+      fitFrame = requestAnimationFrame(() => fitWords(document.getElementById('content')));
+    };
+    window.addEventListener('resize', refit);
+    window.addEventListener('load', refit);
+    // Before the scroll position is restored, since fitting changes the page height.
+    fitWords(document.getElementById('content'));
 
     // Resume where the reader left off. The webview is torn down whenever the view is
     // hidden, so the position is reported to the extension and handed back on render.
@@ -124,7 +153,12 @@ img { max-width: 100%; height: auto; border-radius: 4px; }
 }
 
 export function renderLoadingHtml(): string {
-  return `<!DOCTYPE html><html><body style="${PLACEHOLDER}">Loading…</body></html>`;
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${SPINNER_CSS}</style></head><body>
+<div class="overlay" role="status" aria-label="Loading"><div class="spinner"></div></div></body></html>`;
+}
+
+export function renderErrorHtml(message: string): string {
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="${PLACEHOLDER}">Could not load this chapter. ${escapeHtml(message)}</body></html>`;
 }
 
 export function renderEmptyHtml(): string {

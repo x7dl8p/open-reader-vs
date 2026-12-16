@@ -80,5 +80,5 @@ export interface SourcePlugin {
   resolveUrl?(path: string, isNovel?: boolean): string;
 }
 
-export const OFFICIAL_REPOSITORY =
-  'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json';
+/** What a repository address must look like; also the pattern in package.json. */
+export const REPOSITORY_PATTERN = /^https?:\/\/.*plugins\.min\.json$/;

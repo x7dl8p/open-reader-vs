@@ -2,6 +2,27 @@
 
 All notable changes to Open Reader are documented here.
 
+## 0.2.2
+
+### Added
+
+- A spinner wherever an action takes a moment: over the reader while a chapter loads (including Next and Prev), in the sidebar Reader, on buttons and chapter rows in Browse Sources, and while the Bookmarks page opens.
+- A notification when an installed extension (source) has an update, with Update, Ignore and Never for This Extension.
+- A one-time notice that extension sources are available.
+- Notification switches in Reader Settings.
+- Export Library and Import Library, in the Library's ··· menu: pick what to move to another computer.
+- A weekly check-in with links to sponsor or send feedback, which can be turned off.
+
+### Changed
+
+- No source repository is built in. Add one on the Browse Sources start page. If you already have sources installed, their repository is kept in your settings.
+
+### Fixed
+
+- A chapter that failed to load now says why, instead of leaving the old page or a blank one.
+- Pressing Next quickly no longer lets a slow chapter replace a newer one.
+- A word too wide for the line at large text sizes shrinks to fit, instead of making the reader scroll sideways.
+
 ## 0.2.1
 
 ### Changed

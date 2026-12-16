@@ -4,7 +4,7 @@ import type { ProgressStore } from '../epub/progress';
 import type { ScrollStore } from '../epub/scrollStore';
 import { loadReaderPrefs, type ReaderPrefs } from '../epub/readerPrefs';
 import { prefsToCssVars } from './readerTheme';
-import { renderChapterHtml, renderEmptyHtml, renderLoadingHtml } from './readerTemplate';
+import { renderChapterHtml, renderEmptyHtml, renderErrorHtml, renderLoadingHtml } from './readerTemplate';
 
 type WebviewMessage = { type: 'prev' | 'next' } | { type: 'scroll'; ratio: number };
 
@@ -14,6 +14,9 @@ export class NowReadingViewProvider implements vscode.WebviewViewProvider {
   private view?: vscode.WebviewView;
   private current?: { filePath: string; index: number };
   private prefs: ReaderPrefs = loadReaderPrefs('side');
+  private showingChapter = false;
+  /** Bumped per render, so a slow chapter never replaces one asked for later. */
+  private renderSeq = 0;
 
   constructor(
     private library: Library,
@@ -38,6 +41,7 @@ export class NowReadingViewProvider implements vscode.WebviewViewProvider {
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {
     this.view = webviewView;
+    this.showingChapter = false;
     webviewView.webview.options = { enableScripts: true, localResourceRoots: [this.imagesRoot] };
     webviewView.webview.onDidReceiveMessage((msg: WebviewMessage) => this.handleMessage(msg));
 
@@ -90,16 +94,32 @@ export class NowReadingViewProvider implements vscode.WebviewViewProvider {
       return;
     }
 
+    if (this.showingChapter) {
+      void this.view.webview.postMessage({ type: 'busy' });
+    } else {
+      this.view.webview.html = renderLoadingHtml();
+    }
+
+    const seq = ++this.renderSeq;
     let meta;
     let chapter;
     try {
       [meta, chapter] = await Promise.all([this.library.getMeta(filePath), this.library.getChapter(filePath, index)]);
-    } catch {
-      // The restored book has been moved or deleted since it was last read.
-      this.current = undefined;
-      this.view.webview.html = renderEmptyHtml();
+    } catch (err) {
+      if (seq !== this.renderSeq) {
+        return;
+      }
+      this.showingChapter = false;
+      // A restored book that has since been moved or deleted is not an error to report.
+      const gone = (err as NodeJS.ErrnoException).code === 'ENOENT';
+      this.current = gone ? undefined : this.current;
+      this.view.webview.html = gone ? renderEmptyHtml() : renderErrorHtml(err instanceof Error ? err.message : String(err));
       return;
     }
+    if (seq !== this.renderSeq) {
+      return;
+    }
+    this.showingChapter = true;
 
     await this.progress.set(filePath, index);
     // Without this the "reading" marker in the Library tree stays on the previous chapter.

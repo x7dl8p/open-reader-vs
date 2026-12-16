@@ -23,7 +23,7 @@ const CREDITS: Array<{ name: string; url: string; note: string; license: string 
   {
     name: 'LNReader Plugins',
     url: 'https://github.com/LNReader/lnreader-plugins',
-    note: 'Every source in Browse Sources is a plugin from this repository, written and kept working by its community.',
+    note: 'Browse Sources loads source plugins written for LNReader. None are bundled: you add the repository.',
     license: 'MIT, Rajarshee Chatterjee and contributors',
   },
   { name: 'cheerio', url: 'https://github.com/cheeriojs/cheerio', note: 'HTML parsing for sources and chapter cleanup.', license: 'MIT' },
@@ -196,7 +196,7 @@ h1 {
       <div class="trait">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>
         <h3>Web novels too</h3>
-        <p>Install LNReader sources, browse, add to your library, download chapters to read offline.</p>
+        <p>Add a source repository, browse, add to your library, download chapters to read offline.</p>
       </div>
     </section>
 
@@ -237,7 +237,7 @@ h1 {
     <section class="credits">
       <p class="web-lead">
         Web novel support stands on the work of the LNReader project. Thank you to its maintainers and to
-        everyone who writes and fixes sources. Stories belong to their authors and the sites that host them.
+        everyone who writes and fixes sources. Open Reader is an independent project, not affiliated with LNReader. Stories belong to their authors and the sites that host them.
       </p>
       <ul class="credit-list">
         ${CREDITS.map(

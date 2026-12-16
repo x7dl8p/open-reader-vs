@@ -24,6 +24,8 @@ import { registerBookCommands } from './commands/bookCommands';
 import { BookmarksPanel } from './content/bookmarksView';
 import { DownloadQueue } from './sources/downloadQueue';
 import { ChapterDecorations } from './tree/chapterItem';
+import { startNotifications } from './notifications';
+import { registerBackupCommands } from './commands/backupCommands';
 
 let flushPendingState: (() => Promise<void>) | undefined;
 
@@ -43,6 +45,7 @@ export function activate(context: vscode.ExtensionContext): void {
     await scroll.flush();
   };
   void migrateSidePrefs();
+  void sources.keepRepositoryOfInstalled();
   const tree = new LibraryTreeProvider(library, progress, readStore, (filePath) => novels.downloadedIndexes(filePath));
   const treeView = vscode.window.createTreeView('openReaderLibrary', {
     treeDataProvider: tree,
@@ -88,6 +91,18 @@ export function activate(context: vscode.ExtensionContext): void {
   registerCommands(context, library, progress, readStore, tree, nowReading, reader, settings, about);
   registerSourceCommands(context, { sources, novels, library, tree, browse, progress });
   registerChapterCommands(context, { library, readStore, novels, downloads, tree });
+  registerBackupCommands(context, {
+    sources,
+    novels,
+    progress,
+    readStore,
+    changed: () => {
+      tree.refresh();
+      browse.notifyChanged();
+      reader.applyPrefs(loadReaderPrefs('main'));
+      nowReading.applyPrefs(loadReaderPrefs('side'));
+    },
+  });
   const bookmarks = new BookmarksPanel(context.extensionUri, library, readStore, titles);
   context.subscriptions.push(bookmarks, titles.onDidChange(() => tree.refresh()));
   registerBookCommands(context, { library, readStore, progress, titles, novels, downloads, browse, tree, bookmarks });
@@ -126,6 +141,7 @@ export function activate(context: vscode.ExtensionContext): void {
     })
   );
   restoreLastBook(progress, nowReading);
+  startNotifications(context, sources);
 
   const watchPattern = `**/*.{${allExtensions().map((ext) => ext.slice(1)).join(',')}}`;
   const watcher = vscode.workspace.createFileSystemWatcher(watchPattern);
@@ -140,6 +156,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('openReader.sourceRepositories')) {
+        sources.resetCatalog();
+      }
       if (e.affectsConfiguration('openReader.libraryFolders')) {
         tree.refresh();
       }

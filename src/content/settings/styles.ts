@@ -42,6 +42,7 @@ body {
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .main .cards { margin-top: 24px; }
+.notifications { margin: 16px 32px 0; }
 .cards.stacked { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-content: start; }
 
 /* Main tab: the preview spans the page like the editor reader does. */
@@ -67,6 +68,7 @@ body {
 @media (max-width: 760px) {
   .head { flex-wrap: wrap; padding: 12px 16px 0; gap: 10px; }
   .tab-panel { padding: 16px 16px 0; }
+  .notifications { margin: 16px 16px 0; }
   .side-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .splitter { display: none; }
   .side-preview-wrap { position: static; order: -1; }

@@ -49,6 +49,13 @@ document.getElementById('reset').addEventListener('click', function () {
   vscode.postMessage({ type: 'reset', surface: state.tab });
 });
 
+document.querySelectorAll('[data-notify]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const on = btn.classList.toggle('on');
+    vscode.postMessage({ type: 'notify', key: btn.dataset.notify, value: on });
+  });
+});
+
 // ---- One controller per tab; every selector is scoped to its panel ----
 document.querySelectorAll('.tab-panel').forEach(function (panel) {
   const surface = panel.dataset.surface;

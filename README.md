@@ -4,7 +4,7 @@
 
 **Read EPUB books, CBZ comics and web novels inside VS Code.** Read in the sidebar while you work, or full-width in the editor area. Your library, your typography and your reading progress stay on your machine.
 
-Web novels come from **LNReader sources**: install a source, browse its catalog, add the novels you like to your library, and download chapters to read offline.
+Web novels come through **source plugins**: add a repository, install a source, browse its catalog, add the novels you like to your library, and download chapters to read offline.
 
 Also available on the web: **[open-reader-web.vercel.app](https://open-reader-web.vercel.app/)**
 
@@ -28,9 +28,9 @@ The Reader panel sits under the library, so a book stays open next to a terminal
 
 Click the **extensions icon** in the Library title bar to open Browse Sources in the editor area. It is laid out like VS Code's own Extensions view: sources on the left with search and a language filter, the selected source on the right with Popular, Latest, Search and Filters.
 
-Sources are [LNReader plugins](https://github.com/LNReader/lnreader-plugins), the same ones the LNReader app uses. Every source in the official repository is listed, and you can add more repositories in settings.
+**Open Reader comes with no sources.** Add a repository on the Browse Sources start page by pasting the address of its `plugins.min.json`. Sources are plugins written for LNReader; its community publishes them at [LNReader/lnreader-plugins](https://github.com/LNReader/lnreader-plugins).
 
-<img src="public/Screen-Shots/browse.png" alt="Browse Sources: installed and available sources on the left, a source's popular novels on the right" width="900" height="506">
+<img src="public/Screen-Shots/browse.png" alt="Browse Sources: installed and available sources on the left, a source's popular novels on the right" width="900" height="552">
 
 ## Chapters, read marks and downloads
 
@@ -40,17 +40,17 @@ Open a novel to see its details and every chapter, then **Add to Library** and i
 - **Select and act**, like the app's selection bar: hover a chapter for its checkbox, Shift-click for a range or pick two and use **In Between**, then Mark Read, Mark Unread, Mark Previous Read, Bookmark, Download or Delete.
 - **Filter** by Unread, Downloaded or Bookmarked, search chapter titles, or reverse the order.
 
-<img src="public/Screen-Shots/chapters.png" alt="A novel's chapter list with read chapters dimmed, downloaded chapters ticked, a bookmark and three chapters selected" width="900" height="506">
+<img src="public/Screen-Shots/chapters.png" alt="A novel's chapter list with read chapters dimmed, downloaded chapters ticked, a bookmark and three chapters selected" width="900" height="552">
 
 **Download for offline reading**: the next chapter, the next 5 or 10, every unread chapter, or all of them. Three chapters download at a time by default (up to 12, set with `downloadConcurrency`). Progress shows on the page and in the status bar, and a click there cancels.
 
-<img src="public/Screen-Shots/download-menu.png" alt="The download menu: next chapter, next 5, next 10, unread chapters, all chapters, delete all downloads" width="900" height="506">
+<img src="public/Screen-Shots/download-menu.png" alt="The download menu: next chapter, next 5, next 10, unread chapters, all chapters, delete all downloads" width="900" height="552">
 
 ## Your progress in the Library
 
 In the sidebar, unread chapters show at full strength and read ones fade to 25%, downloaded chapters carry a ↓ badge, and each novel shows how many chapters are still unread. Click a book to continue from the chapter you last read; hover it and press the eye button for its table of contents. Right-click a book to rename or delete it, mark it all read, or (for web novels) check for new chapters and download. **Bookmarks** in the Library's `···` menu opens a page with every bookmarked chapter, grouped by book. Select several chapters (Ctrl or Shift click) and right-click to mark, bookmark or download them all at once, including Mark Previous as Read.
 
-<img src="public/Screen-Shots/library.png" alt="The Library sidebar with read chapters greyed out, a bookmark, download badges and an unread count, next to a chapter in the editor reader" width="900" height="506">
+<img src="public/Screen-Shots/library.png" alt="The Library sidebar with read chapters greyed out, a bookmark, download badges and an unread count, next to a chapter in the editor reader" width="900" height="552">
 
 ## Import from a link
 
@@ -59,7 +59,11 @@ Use **Import from Link** on the Browse Sources page (the link icon in its Source
 - **a novel's page** from any site a source serves. Open Reader finds the matching source, offers to install it, and adds the novel to your library.
 - **a direct link to an EPUB or CBZ file**. It is downloaded into your library.
 
-<img src="public/Screen-Shots/import.png" alt="Importing a novel from a link: Open Reader offers to install the matching source" width="900" height="506">
+<img src="public/Screen-Shots/import.png" alt="Importing a novel from a link: Open Reader offers to install the matching source" width="900" height="552">
+
+## Move to another computer
+
+In the Library's `···` menu, **Export Library…** saves what you tick into one file: repositories, sources, the novels you choose, reading progress, bookmarks and reader settings. **Import Library…** on the other computer shows what the file holds, then adds it. Nothing already there is removed. EPUB and CBZ files are not included; copy those yourself.
 
 ## Two readers, two sets of settings
 
@@ -67,19 +71,20 @@ Reader Settings now has a tab for each reading surface, so the editor reader and
 
 **Main Area** shows a full-width preview on top with the controls below it.
 
-<img src="public/Screen-Shots/settings-main.png" alt="Reader Settings, Main Area tab: a full-width live preview above the typography controls" width="900" height="506">
+<img src="public/Screen-Shots/settings-main.png" alt="Reader Settings, Main Area tab: a full-width live preview above the typography controls" width="900" height="552">
 
 **Side Panel** puts the controls on the left and a preview on the right. Drag the divider to try the sidebar at different widths. Every change lands live in its own reader.
 
-<img src="public/Screen-Shots/settings-side.png" alt="Reader Settings, Side Panel tab: controls on the left, a narrow sepia preview on the right, and the sidebar Reader turning sepia live" width="900" height="506">
+<img src="public/Screen-Shots/settings-side.png" alt="Reader Settings, Side Panel tab: controls on the left, a narrow sepia preview on the right, and the sidebar Reader turning sepia live" width="900" height="552">
 
 ---
 
 ## Features
 
 - **Library view.** Every `.epub` and `.cbz` in your library folders, plus the web novels you added, expandable to chapters, with per-book reading progress.
-- **Browse Sources.** Install LNReader sources, browse popular and latest novels, search, filter, and add novels to your library.
+- **Browse Sources.** Add a repository, install its sources, browse popular and latest novels, search, filter, and add novels to your library.
 - **Read marks, bookmarks and downloads.** Chapters you open are marked read and fade out; bookmark chapters; download chapters to read offline, several at a time. Works for local books too.
+- **Export and import.** Move repositories, sources, novels, reading progress, bookmarks and settings to another computer in one file.
 - **Import from link.** A novel's page on a supported site, or a direct EPUB or CBZ link.
 - **File browsing.** The eye button in the view title swaps the book list for your workspace as it sits on disk. Books open in the reader, everything else opens as a normal editor tab.
 - **Two reading surfaces.** The Reader panel in the sidebar, or a full-width editor tab, each with its own typography settings.
@@ -103,7 +108,8 @@ All under `openReader.*`, editable from the Reader Settings page or `settings.js
 | Setting | What it does |
 | --- | --- |
 | `libraryFolders` | Extra folders to scan for books, alongside the workspace. |
-| `sourceRepositories` | LNReader plugin repositories (`plugins.min.json` URLs). Defaults to the official one. |
+| `sourceRepositories` | Source repositories (`plugins.min.json` URLs). Empty until you add one. |
+| `notifications.*` | Turn off update prompts, the what's new notice or the weekly check-in. |
 | `fontFamily`, `fontSize`, `fontWeight` | Editor reader: serif, sans, mono or dyslexic; text size in pixels from 10 to 96 (a slider in Reader Settings); four weights. |
 | `lineHeight`, `letterSpacing`, `textAlign` | Editor reader: rhythm and alignment. |
 | `marginX`, `marginY` | Editor reader: padding around the text, in pixels. |
@@ -117,7 +123,7 @@ All under `openReader.*`, editable from the Reader Settings page or `settings.js
 
 ## About sources
 
-Sources are third-party scrapers written by the LNReader community. They run inside VS Code with the same trust model as the LNReader app: only add repositories you trust. Sites behind Cloudflare or other bot checks may not load, since VS Code has no built-in browser to pass them; the source shows a message when that happens. Stories belong to their authors and the sites that host them.
+Sources are third-party scrapers that Open Reader neither ships nor maintains. They run inside VS Code with the same trust model as the LNReader app: only add repositories you trust. Sites behind Cloudflare or other bot checks may not load, since VS Code has no built-in browser to pass them; the source shows a message when that happens. Stories belong to their authors and the sites that host them.
 
 ## Formats
 
@@ -127,11 +133,11 @@ EPUB, CBZ and web novels today. The format layer (`src/epub/formats.ts`) is a sm
 
 ## Credits
 
-Web novel support is built on the work of the **[LNReader](https://github.com/LNReader/lnreader)** project (MIT, Rajarshee Chatterjee and contributors). The plugin runtime, source browsing, library flow, read marks and downloads follow the LNReader app, and every source comes from **[LNReader Plugins](https://github.com/LNReader/lnreader-plugins)** (MIT), kept working by its community. Thank you.
+Web novel support is built on the work of the **[LNReader](https://github.com/LNReader/lnreader)** project (MIT, Rajarshee Chatterjee and contributors). The plugin runtime, source browsing, library flow, read marks and downloads follow the LNReader app, and source plugins are written for it by the **[LNReader Plugins](https://github.com/LNReader/lnreader-plugins)** (MIT) community. Thank you. Open Reader is an independent project, not affiliated with LNReader.
 
 Also built with [cheerio](https://github.com/cheeriojs/cheerio), [htmlparser2](https://github.com/fb55/htmlparser2), [Day.js](https://github.com/iamkun/dayjs), [protobuf.js](https://github.com/protobufjs/protobuf.js), [noble-ciphers](https://github.com/paulmillr/noble-ciphers), [JSZip](https://github.com/Stuk/jszip), [Turndown](https://github.com/mixmark-io/turndown) and [Codicons](https://github.com/microsoft/vscode-codicons). The full list is on the About page.
 
-<img src="public/Screen-Shots/about.png" alt="The Credits section of the About page" width="900" height="506">
+<img src="public/Screen-Shots/about.png" alt="The Credits section of the About page" width="900" height="552">
 
 ## Releasing
 
